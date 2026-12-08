@@ -72,7 +72,7 @@ if (empty($errors)) {
 
 if ($shouldDownload && empty($errors)) {
   $sql = 'SELECT r.registration_id,
-                 r.registration_status,
+                 rs.description as registration_status,
                  r.first_name,
                  r.last_name,
                  r.email,
@@ -123,7 +123,8 @@ if ($shouldDownload && empty($errors)) {
                       LEFT JOIN vw_relationships re ON re.FieldValue = r.emergency_relationship
                       LEFT JOIN vw_send_payments sp ON sp.FieldValue = r.send_payment
                       LEFT JOIN vw_receive_payments rp ON rp.FieldValue = r.receive_payment
-                      LEFT JOIN vw_export_registrations ex ON ex.registration_id = r.registration_id';
+                      LEFT JOIN vw_export_registrations ex ON ex.registration_id = r.registration_id
+                      LEFT JOIN registration_status rs ON rs.status = r.registration_status';
 
     $whereParts = [];
     $params = [];
