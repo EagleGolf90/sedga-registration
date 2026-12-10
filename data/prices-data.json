@@ -1,22 +1,22 @@
 {
-  "yearPlayed": 2026,
+  "yearPlayed": 2027,
   "eventCategories": [
     {
       "id": "open",
       "name": "Open",
-      "price": 315.00,
+      "price": 330.00,
       "category": "main"
     },
     {
       "id": "seniors",
       "name": "Seniors",
-      "price": 315.00,
+      "price": 330.00,
       "category": "main"
     },
     {
       "id": "super-seniors-three-day",
       "name": "Super Seniors (Three-Day)",
-      "price": 315.00,
+      "price": 330.00,
       "category": "main"
     },
     {
@@ -28,7 +28,7 @@
     {
       "id": "women",
       "name": "Women",
-      "price": 315.00,
+      "price": 330.00,
       "category": "main"
     }
   ],
@@ -42,25 +42,13 @@
     {
       "id": "banquet",
       "name": "Awards & Luncheon",
-      "price": 25.00,
+      "price": 50.00,
       "category": "optional"
     },
     {
-      "id": "skins-tuesday",
-      "name": "Skins - Tuesday",
-      "price": 5.00,
-      "category": "optional"
-    },
-    {
-      "id": "skins-wednesday",
-      "name": "Skins - Wednesday",
-      "price": 5.00,
-      "category": "optional"
-    },
-    {
-      "id": "skins-thursday",
-      "name": "Skins - Thursday",
-      "price": 5.00,
+      "id": "skins_3days",
+      "name": "Skins - 3-Days (Tue-Wed-Thu)",
+      "price": 30.00,
       "category": "optional"
     }
   ]

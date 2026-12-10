@@ -6,6 +6,8 @@
 
 require_once '../includes/env.php';
 
+$current_year = date_format(date_create("2027-06-21"), "Y");
+
 // Include header (meta tags, stylesheets, scripts)
 include '../html/header.php';
 

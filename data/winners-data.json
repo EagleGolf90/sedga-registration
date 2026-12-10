@@ -1,28 +1,28 @@
 [
   {
-    "firstName": "Michael",
-    "lastName": "Mabashov",
+    "firstName": "Eric",
+    "lastName": "Brumm",
     "division": "Open",
     "rounds": 3,
-    "discount": -225.00
+    "discount": -240.00
   },
   {
-    "firstName": "John",
-    "lastName": "Rush",
+    "firstName": "Doren",
+    "lastName": "Granberry",
     "division": "Seniors",
     "rounds": 3,
-    "discount": -225.00
+    "discount": -240.00
   },
   {
     "firstName": "Tom",
     "lastName": "Bachtel",
     "division": "Super Seniors (Three-Day)",
     "rounds": 3,
-    "discount": -225.00
+    "discount": -240.00
   },
   {
-    "firstName": "Denise",
-    "lastName": "Balchak",
+    "firstName": "Angela",
+    "lastName": "Martin",
     "division": "Women",
     "rounds": 1,
     "discount": -75.00
