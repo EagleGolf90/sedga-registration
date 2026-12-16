@@ -1,0 +1,28 @@
+{
+  "body": [
+    "Hello {{firstName}},<br/><br/>On behalf of the SEDGA Board and the host committee, NJDGA, we have received your registration to participate in the 2027 SEDGA Tournament, to be held at LBI National Golf & Resort in Little Egg Harbor Town, New Jersey—June 22–24, the week after Father’s Day.<br/><br/>",
+    "Thank you for registering to play in this tournament. We’re excited to have you join us.<br/><br/>",
+    "When submitting payment for your SEDGA registration package, please pay online using Zeffy. We strongly encourage online payment, as it is much easier and more convenient for everyone involved.<br/><br/>",
+    "If you have any questions or concerns, please feel free to contact Steven Oliver, SEDGA Secretary at sedgasecretary@gmail.com, and/or Eli Pogue, SEDGA Treasurer, at sedgatreasurer22@gmail.com.<br/><br/>",
+    "We look forward to seeing you at LBI National Golf & Resort this coming June!<br/><br/>",
+    "******* PLEASE DO NOT LOSE OR DELETE THIS EMAIL *******<br/><br/>",
+    "How to pay entry fee to SEDGA Tournament:<br/>",
+    "How to pay to SEDGA Treasurer (Payment format):<br/>",
+    "Pay amount ${{cartTotal}} to the order of SEDGA Treasurer using one of the payment options below:<br/><br/>",
+    "<br/><b>Zeffy (new)</b><br/>",
+    "<b>Check</b> – make your check payable to SEDGA and mail it to DGA, PO BOX 250, Estell Manor, NJ 08319<br/><br/>",
+    "Questions with your entry fee payment, email sedgatreasurer22@gmail.com.<br/><br/>",
+    "You will see your payment information and how to pay your entry fee next.<br/><br/>",
+    "*******************************************************<br/><br/>",
+    "<h2>SEDGA Registration Summary</h2>",
+    "<p><strong>Registration ID:</strong> {{registrationId}}<br>",
+    "<h3>Registrant</h3>",
+    "<p>{{firstName}} {{lastName}}<br>{{email}}<br>{{phone}}</p>",
+    "<h3>Address</h3>",
+    "<p>{{address}}<br>{{city}}, {{state}} {{zipCode}}<br>{{country}}</p>",
+    "<h3>Emergency Contact</h3>",
+    "<p>{{emergencyName}}<br>{{emergencyEmail}}<br>{{emergencyPhone}}</p>",
+    "<h3>Cart</h3>",
+    "<table width=\"100%\" cellpadding=\"6\" cellspacing=\"0\" border=\"1\" style=\"border-collapse:collapse;\"><thead><tr><th align=\"left\">Item</th><th align=\"right\">Qty</th><th align=\"right\">Price</th></tr></thead><tbody>{{cartRows}}</tbody><tfoot><tr><td colspan=\"2\" align=\"right\"><strong>Total</strong></td><td align=\"right\"><strong>${{cartTotal}}</strong></td></tr></tfoot></table>"
+  ]
+}

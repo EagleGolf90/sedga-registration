@@ -4,7 +4,8 @@ header('Content-Type: application/json; charset=utf-8');
 require_once '../includes/config.php';
 require_once '../includes/env.php';
 
-function json_response($success, $message, $extra = [], $statusCode = 200) {
+function json_response($success, $message, $extra = [], $statusCode = 200)
+{
 	http_response_code($statusCode);
 	echo json_encode(array_merge([
 		'success' => $success,
@@ -27,8 +28,8 @@ if (!is_array($data)) {
 	json_response(false, 'Invalid JSON payload.', [], 400);
 }
 
-$secretKey = trim((string)($_ENV['RECAPTCHA_SECRET_KEY'] ?? ''));
-$siteKey = trim((string)($_ENV['RECAPTCHA_SITE_KEY'] ?? ''));
+$secretKey = trim((string) ($_ENV['RECAPTCHA_SECRET_KEY'] ?? ''));
+$siteKey = trim((string) ($_ENV['RECAPTCHA_SITE_KEY'] ?? ''));
 $recaptchaRequired = $secretKey !== '' && $siteKey !== '';
 
 $requiredFields = ['firstName', 'lastName', 'email', 'cart'];
@@ -36,7 +37,7 @@ if ($recaptchaRequired) {
 	$requiredFields[] = 'recaptchaToken';
 }
 foreach ($requiredFields as $field) {
-	if (!isset($data[$field]) || ($field !== 'cart' && $field !== 'recaptchaToken' && trim((string)$data[$field]) === '')) {
+	if (!isset($data[$field]) || ($field !== 'cart' && $field !== 'recaptchaToken' && trim((string) $data[$field]) === '')) {
 		json_response(false, "Missing required field: {$field}.", [], 400);
 	}
 }
@@ -47,7 +48,7 @@ if (!is_array($data['cart'])) {
 
 // Verify reCAPTCHA (only when configured)
 if ($recaptchaRequired) {
-	$recaptchaResponse = (string)($data['recaptchaToken'] ?? '');
+	$recaptchaResponse = (string) ($data['recaptchaToken'] ?? '');
 	if ($recaptchaResponse === '') {
 		json_response(false, 'reCAPTCHA verification failed.', ['recaptcha' => ['success' => false, 'error-codes' => ['missing-input-response']]], 400);
 	}
@@ -88,16 +89,19 @@ if ($mysqli->connect_error) {
 $mysqli->set_charset('utf8mb4');
 
 // Helper to safely read values
-function get_value($source, $key, $default = '') {
+function get_value($source, $key, $default = '')
+{
 	return isset($source[$key]) ? $source[$key] : $default;
 }
 
-function generate_secure_id() {
+function generate_secure_id()
+{
 	return strtoupper(bin2hex(random_bytes(16)));
 }
 
-function html_escape($value) {
-	return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+function html_escape($value)
+{
+	return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
 function check_payment_type($paymentType)
@@ -116,19 +120,8 @@ function check_payment_type($paymentType)
 	}
 }
 
-function send_payment_info(): string {
-	$temp = '<br/><b>Cashapp</b> - $njdga90,<br/>';
-	$temp .= '<b>Zelle</b> – njdga90@gmail.com<br/>';
-	$temp .= '<b>Zelle</b> – 6093858416<br/>';
-	$temp .= '<b>Venmo</b> - @njdga<br/>';
-	$temp .= '<b>Apple Cash</b> – 6093858416<br/>';
-	$temp .= '<b>Check</b> – make your check payable to SEDGA and mail it to DGA, PO BOX 250, Estell Manor, NJ 08319<br/><br/>';
-	$temp .= 'Questions with your entry fee payment, email sedgatreasurer22@gmail.com.<br/><br/>';
-
-	return $temp;
-}
-
-function format_cart_rows($cart) {
+function format_cart_rows($cart)
+{
 	if (!is_array($cart) || empty($cart)) {
 		return '<tr><td colspan="3">No items</td></tr>';
 	}
@@ -139,8 +132,8 @@ function format_cart_rows($cart) {
 			continue;
 		}
 		$name = html_escape(get_value($item, 'name'));
-		$price = number_format((float)get_value($item, 'price', 0), 2);
-		$quantity = (int)get_value($item, 'quantity', 1);
+		$price = number_format((float) get_value($item, 'price', 0), 2);
+		$quantity = (int) get_value($item, 'quantity', 1);
 		if ($quantity < 1) {
 			$quantity = 1;
 		}
@@ -153,56 +146,40 @@ function format_cart_rows($cart) {
 	return empty($rows) ? '<tr><td colspan="3">No items</td></tr>' : implode('', $rows);
 }
 
-function build_registration_email($data, $registrationId, $secureId, $cartTotal) {
-	$cartRows = format_cart_rows(get_value($data, 'cart', []));
-	$totalFormatted = number_format((float)$cartTotal, 2);
+function build_registration_email($data, $registrationId, $secureId, $cartTotal)
+{
+	$templatePath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'registration-email.json';
+	if (!is_readable($templatePath)) {
+		throw new Exception('Registration email template is not readable.');
+	}
+	$templateJson = file_get_contents($templatePath);
+	$template = $templateJson === false ? null : json_decode($templateJson, true);
+	if (!is_array($template) || !isset($template['body']) || !is_array($template['body']) || count($template['body']) === 0) {
+		throw new Exception('Invalid registration email template.');
+	}
+	foreach ($template['body'] as $part) {
+		if (!is_string($part)) {
+			throw new Exception('Invalid registration email template.');
+		}
+	}
 
-	$body = 'Hello ' . html_escape(get_value($data, 'firstName')) . ',<br/><br/>On behalf of the SEDGA Board and the host committee, NCDGA, we ';
-	$body .= 'have received your registration to participate in the 2026 SEDGA Tournament, to be held at Sea Trail Golf ';
-	$body .= 'Resort (Byrd Course) in Sunset Beach, North Carolina—bordering Myrtle Beach, South Carolina—June 23–25, the week after Father’s Day.<br/><br/>';
-	$body .= 'Thank you for registering to play in this tournament. We’re excited to have you join us.<br/><br/>';
-	$body .= 'When submitting payment for your SEDGA registration package, please pay online using one of the following options: CashApp, Zelle, Venmo, or Apple ';
-	$body .= 'Pay. We strongly encourage online payment, as it is much easier and more convenient for everyone involved.<br/><br/>';
-  $body .= 'If you have any questions or concerns, please feel free to contact me at sedgasecretary@gmail.com, and/or Eli Pogue, SEDGA Treasurer, at sedgatreasurer22@gmail.com.<br/><br/>';
-  $body .= 'We look forward to seeing you at Sea Trail Golf Resort this coming June!<br/><br/>';
+	$values = [
+		'{{registrationId}}' => html_escape($registrationId),
+		'{{cartTotal}}' => number_format((float) $cartTotal, 2),
+		'{{cartRows}}' => format_cart_rows(get_value($data, 'cart', []))
+	];
+	foreach (['firstName', 'lastName', 'email', 'phone', 'address', 'city', 'state', 'zipCode', 'country', 'emergencyName', 'emergencyEmail', 'emergencyPhone'] as $field) {
+		$values['{{' . $field . '}}'] = html_escape(get_value($data, $field));
+	}
 
-  $body .= '******* PLEASE DO NOT LOSE OR DELETE THIS EMAIL *******<br/><br/>';
-  $body .= 'How to pay entry fee to SEDGA Tournament:<br/>';
-	$body .= 'How to pay to SEDGA Treasurer (Payment format):<br/>';
-	$body .= 'Pay amount $' . $totalFormatted . ' to the order of SEDGA Treasurer using one of the payment options below:<br/><br/>';
-	$body .= send_payment_info();
-
-  $body .= 'You will see your payment information and how to pay your entry fee next.<br/><br/>';
-  $body .= '*******************************************************<br/><br/>';
-
-	$body .= '<h2>SEDGA Registration Summary</h2>';
-	$body .= '<p><strong>Registration ID:</strong> ' . html_escape($registrationId) . '<br>';
-	$body .= '<h3>Registrant</h3>';
-	$body .= '<p>'
-		. html_escape(get_value($data, 'firstName')) . ' '
-		. html_escape(get_value($data, 'lastName')) . '<br>'
-		. html_escape(get_value($data, 'email')) . '<br>'
-		. html_escape(get_value($data, 'phone')) . '</p>';
-	$body .= '<h3>Address</h3>';
-	$body .= '<p>'
-		. html_escape(get_value($data, 'address')) . '<br>'
-		. html_escape(get_value($data, 'city')) . ', '
-		. html_escape(get_value($data, 'state')) . ' '
-		. html_escape(get_value($data, 'zipCode')) . '<br>'
-		. html_escape(get_value($data, 'country')) . '</p>';
-	$body .= '<h3>Emergency Contact</h3>';
-	$body .= '<p>'
-		. html_escape(get_value($data, 'emergencyName')) . '<br>'
-		. html_escape(get_value($data, 'emergencyEmail')) . '<br>'
-		. html_escape(get_value($data, 'emergencyPhone')) . '</p>';
-	$body .= '<h3>Cart</h3>';
-	$body .= '<table width="100%" cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;">'
-		. '<thead><tr><th align="left">Item</th><th align="right">Qty</th><th align="right">Price</th></tr></thead>'
-		. '<tbody>' . $cartRows . '</tbody>'
-		. '<tfoot><tr><td colspan="2" align="right"><strong>Total</strong></td><td align="right"><strong>$' . $totalFormatted . '</strong></td></tr></tfoot>'
-		. '</table>';
-
-	return $body;
+	$body = implode('', $template['body']);
+	preg_match_all('/\{\{[^{}]+\}\}/', $body, $matches);
+	foreach ($matches[0] as $placeholder) {
+		if (!array_key_exists($placeholder, $values)) {
+			throw new Exception('Unknown registration email placeholder: ' . $placeholder);
+		}
+	}
+	return strtr($body, $values);
 }
 
 try {
@@ -213,10 +190,10 @@ try {
 		throw new Exception('Failed to generate registration ID.');
 	}
 	$row = $result->fetch_assoc();
-	$registrationId = (int)$row['next_id'];
+	$registrationId = (int) $row['next_id'];
 	$result->free();
 
-  // $registrationId = sprintf("%05s", $nextId);
+	// $registrationId = sprintf("%05s", $nextId);
 	$stmt = $mysqli->prepare('UPDATE installation_table SET UniqueID = ? WHERE BusinessUnit = \'SEDGA\' and FieldName = \'RegisterID\'');
 	$stmt->bind_param('i', $registrationId);
 	if (!$stmt->execute()) {
@@ -247,33 +224,33 @@ try {
 		throw new Exception('Failed to prepare registration insert statement.');
 	}
 
-	$firstName = trim((string)get_value($data, 'firstName'));
-	$lastName = trim((string)get_value($data, 'lastName'));
-	$email = trim((string)get_value($data, 'email'));
-	$phoneType = (string)get_value($data, 'phoneType');
-	$phone = trim((string)get_value($data, 'phone'));
-	$address = trim((string)get_value($data, 'address'));
-	$city = trim((string)get_value($data, 'city'));
-	$state = trim((string)get_value($data, 'state'));
-	$zipCode = trim((string)get_value($data, 'zipCode'));
-	$country = trim((string)get_value($data, 'country'));
-	$age = (int)get_value($data, 'age', 0);
-	$gender = (string)get_value($data, 'gender');
-	$hole18Average = (float)get_value($data, 'hole18Average', 0);
-	$orgId = (int)get_value($data, 'org_id', 0);
-	$sedgaOfficer = (int)(get_value($data, 'sedgaOfficer', 0) ? 1 : 0);
-	$sedgaHallOfFame = (int)(get_value($data, 'sedgaHallOfFame', 0) ? 1 : 0);
-	$ghinNumber = trim((string)get_value($data, 'ghinNumber'));
-	$emergencyName = trim((string)get_value($data, 'emergencyName'));
-	$emergencyRelationship = (string)get_value($data, 'emergencyRelationship');
-	$emergencyEmail = trim((string)get_value($data, 'emergencyEmail'));
-	$emergencyPhoneType = (string)get_value($data, 'emergencyPhoneType');
-	$emergencyPhone = trim((string)get_value($data, 'emergencyPhone'));
-	$sendPayment = (string)get_value($data, 'sendPayment');
-	$sendUsername = trim((string)get_value($data, 'sendUsername'));
-	$receivePayment = (string)get_value($data, 'receivePayment');
-	$receiveUsername = trim((string)get_value($data, 'receiveUsername'));
-	$totalAmount = (float)get_value($data, 'cartTotal', 0);
+	$firstName = trim((string) get_value($data, 'firstName'));
+	$lastName = trim((string) get_value($data, 'lastName'));
+	$email = trim((string) get_value($data, 'email'));
+	$phoneType = (string) get_value($data, 'phoneType');
+	$phone = trim((string) get_value($data, 'phone'));
+	$address = trim((string) get_value($data, 'address'));
+	$city = trim((string) get_value($data, 'city'));
+	$state = trim((string) get_value($data, 'state'));
+	$zipCode = trim((string) get_value($data, 'zipCode'));
+	$country = trim((string) get_value($data, 'country'));
+	$age = (int) get_value($data, 'age', 0);
+	$gender = (string) get_value($data, 'gender');
+	$hole18Average = (float) get_value($data, 'hole18Average', 0);
+	$orgId = (int) get_value($data, 'org_id', 0);
+	$sedgaOfficer = (int) (get_value($data, 'sedgaOfficer', 0) ? 1 : 0);
+	$sedgaHallOfFame = (int) (get_value($data, 'sedgaHallOfFame', 0) ? 1 : 0);
+	$ghinNumber = trim((string) get_value($data, 'ghinNumber'));
+	$emergencyName = trim((string) get_value($data, 'emergencyName'));
+	$emergencyRelationship = (string) get_value($data, 'emergencyRelationship');
+	$emergencyEmail = trim((string) get_value($data, 'emergencyEmail'));
+	$emergencyPhoneType = (string) get_value($data, 'emergencyPhoneType');
+	$emergencyPhone = trim((string) get_value($data, 'emergencyPhone'));
+	$sendPayment = (string) get_value($data, 'sendPayment');
+	$sendUsername = trim((string) get_value($data, 'sendUsername'));
+	$receivePayment = (string) get_value($data, 'receivePayment');
+	$receiveUsername = trim((string) get_value($data, 'receiveUsername'));
+	$totalAmount = (float) get_value($data, 'cartTotal', 0);
 	$remoteAddr = $_SERVER['REMOTE_ADDR'] ?? '';
 	$userAgent = substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 350);
 	$registrationStatus = 'P';
@@ -337,9 +314,9 @@ try {
 			if (!is_array($item)) {
 				continue;
 			}
-			$itemName = trim((string)get_value($item, 'name'));
-			$itemPrice = (float)get_value($item, 'price', 0);
-			$quantity = (int)get_value($item, 'quantity', 1);
+			$itemName = trim((string) get_value($item, 'name'));
+			$itemPrice = (float) get_value($item, 'price', 0);
+			$quantity = (int) get_value($item, 'quantity', 1);
 			if ($quantity < 1) {
 				$quantity = 1;
 			}
@@ -356,6 +333,7 @@ try {
 		$itemStmt->close();
 	}
 
+	$emailBody = build_registration_email($data, $registrationId, $secureId, $totalAmount);
 	$mysqli->commit();
 
 	$mailStatus = [
@@ -364,10 +342,10 @@ try {
 	];
 
 	$registrantEmail = $email;
-	$fromEmail = trim((string)($_ENV['REGISTRATION_FROM_EMAIL'] ?? ''));
-	$replyTo = trim((string)($_ENV['REGISTRATION_REPLY_TO'] ?? $registrantEmail));
+	$fromEmail = trim((string) ($_ENV['REGISTRATION_FROM_EMAIL'] ?? ''));
+	$replyTo = trim((string) ($_ENV['REGISTRATION_REPLY_TO'] ?? $registrantEmail));
 
-  $officersEmail = trim((string)($_ENV['REGISTRATION_OFFICERS_EMAIL'] ?? ''));
+	$officersEmail = trim((string) ($_ENV['REGISTRATION_OFFICERS_EMAIL'] ?? ''));
 
 	$officerEmails = [];
 	if ($officersEmail !== '') {
@@ -388,18 +366,17 @@ try {
 		$fromEmail = 'no-reply@' . ($cleanHost !== '' ? $cleanHost : 'example.com');
 	}
 
-	$emailBody = build_registration_email($data, $registrationId, $secureId, $totalAmount);
 	$subjectUser = "SEDGA Registration Confirmation #{$registrationId}";
 	$subjectAdmin = $subjectUser;
-	$fromName = trim((string)($_ENV['REGISTRATION_FROM_NAME'] ?? ''));
+	$fromName = trim((string) ($_ENV['REGISTRATION_FROM_NAME'] ?? ''));
 
 	$emailsPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'src-includes' . DIRECTORY_SEPARATOR . 'emails.php';
 	if (is_readable($emailsPath)) {
 		include_once $emailsPath;
 	}
 
-    ini_set("include_path", '/home/mddgaorg/php:' . ini_get("include_path"));
-    include('Mail.php');
+	ini_set("include_path", '/home/mddgaorg/php:' . ini_get("include_path"));
+	include('Mail.php');
 
 	if (class_exists('Email')) {
 		if (filter_var($registrantEmail, FILTER_VALIDATE_EMAIL)) {
@@ -412,7 +389,7 @@ try {
 			$sender->setContent($emailBody);
 			$sender->setSubject($subjectUser);
 			$sender->setFileAttached('');
-			$mailStatus['user']['sent'] = (bool)$sender->send();
+			$mailStatus['user']['sent'] = (bool) $sender->send();
 		}
 
 		foreach ($officerEmails as $officerEmail) {
@@ -428,7 +405,7 @@ try {
 			$sender->setContent($emailBody);
 			$sender->setSubject($subjectAdmin);
 			$sender->setFileAttached('');
-			if ((bool)$sender->send()) {
+			if ((bool) $sender->send()) {
 				$mailStatus['admin']['sent'] = true;
 			}
 		}
@@ -456,12 +433,14 @@ try {
 				continue;
 			}
 			$mailStatus['admin']['attempted'] = true;
-			if (@mail(
-				$officerEmail,
-				$subjectAdmin,
-				$emailBody,
-				$headerString
-			)) {
+			if (
+				@mail(
+					$officerEmail,
+					$subjectAdmin,
+					$emailBody,
+					$headerString
+				)
+			) {
 				$mailStatus['admin']['sent'] = true;
 			}
 		}
