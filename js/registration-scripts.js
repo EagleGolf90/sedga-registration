@@ -1418,7 +1418,8 @@ function completeRegistration() {
         receiveUsername: document.getElementById('receiveUsername')?.value || '',
         cart: buildCartForSubmission(),
         cartTotal: cartTotal,
-        recaptchaToken: recaptchaToken
+        recaptchaToken: recaptchaToken,
+        paymentTiming: document.querySelector('input[name="paymentTiming"]:checked')?.value || ''
     };
 
     // Send AJAX request to insert-registration.php
@@ -1526,6 +1527,26 @@ function completeRegistration() {
             `;
             
             document.getElementById('registrationSummary').innerHTML = summary;
+
+            const zeffyUrl = data.zeffy_url || '';
+            const payNow = formData.paymentTiming === 'now';
+            const zeffyPayBtn = document.getElementById('zeffyPayBtn');
+            if (zeffyPayBtn) {
+                zeffyPayBtn.classList.toggle('d-none', !zeffyUrl || !payNow);
+                zeffyPayBtn.removeAttribute('href');
+                if (zeffyUrl && payNow) {
+                    zeffyPayBtn.href = zeffyUrl;
+                }
+            }
+            if (zeffyUrl) {
+                document.getElementById('registrationSummary').insertAdjacentHTML('beforeend', `
+                        <p class="mb-1">Registration ID: <strong>${data.registration_id}</strong></p>
+                        <p class="mb-0">Amount due: <strong>$${Number(formData.cartTotal).toFixed(2)}</strong></p>
+                        <p class="small text-muted mb-0">${payNow
+                            ? 'Enter your Registration ID on Zeffy if asked.'
+                            : 'You chose to pay later. Use the Zeffy link in your confirmation email when you are ready to pay.'}</p>
+                    `);
+            }
             
             // Show the "Edit Details" button in the success modal
             const editDetailsBtn = document.getElementById('editDetailsBtn');
@@ -1546,8 +1567,15 @@ function completeRegistration() {
             
             // Show success modal after ensuring other modals are closed
             setTimeout(() => {
-                const successModal = new bootstrap.Modal(document.getElementById('successModal'));
+                const successModalElement = document.getElementById('successModal');
+                bootstrap.Modal.getInstance(successModalElement)?.dispose();
+                const successModal = new bootstrap.Modal(successModalElement, zeffyUrl ? { backdrop: 'static', keyboard: false } : {});
                 successModal.show();
+
+                // Keep the payment instructions available until dismissed.
+                if (zeffyUrl) {
+                    return;
+                }
                 
                 // Auto-close success modal after 5 seconds and reset everything
                 setTimeout(() => {
@@ -1674,6 +1702,7 @@ function collectFormData() {
         emergencyPhone: document.getElementById('emergencyPhone').value,
         
         // Payment Information
+        paymentTiming: document.querySelector('input[name="paymentTiming"]:checked')?.value || '',
         sendPayment: document.getElementById('sendPayment').value,
         sendUsername: document.getElementById('sendUsername').value,
         receivePayment: document.getElementById('receivePayment').value,
@@ -1750,6 +1779,9 @@ function populateFormFields(storedData) {
     console.log('Emergency contact set');
     
     // Payment Information
+    document.querySelectorAll('input[name="paymentTiming"]').forEach(field => {
+        field.checked = field.value === data.paymentTiming;
+    });
     if (document.getElementById('sendPayment')) {
         document.getElementById('sendPayment').value = data.sendPayment || '';
     }
@@ -1943,6 +1975,14 @@ function generateConfirmationHTML(data) {
             
             <!-- Payment Information -->
             <div class="col-md-6 mb-4">
+                ${isZeffyPaymentEnabled() ? `
+                <div class="alert alert-info h-100 mb-0">
+                    <i class="fas fa-credit-card me-2"></i><strong>${data.paymentTiming === 'now' ? 'Pay now through Zeffy' : 'Register now and pay later'}</strong>
+                    <p class="mb-0">${data.paymentTiming === 'now'
+                        ? 'After you confirm, use the Go to Zeffy button to pay.'
+                        : 'Your confirmation email will include a Zeffy link so you can pay later.'}</p>
+                </div>
+                ` : `
                 <div class="card h-100">
                     <div class="card-header bg-info text-white">
                         <h6 class="mb-0"><i class="fas fa-credit-card me-2"></i>Payment Information</h6>
@@ -1956,6 +1996,7 @@ function generateConfirmationHTML(data) {
                         </table>
                     </div>
                 </div>
+                `}
             </div>
             
             ${cart.length > 0 ? `
@@ -2223,8 +2264,19 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
+function isPaymentRequired() {
+    return document.getElementById('paymentInfoItem')?.dataset.required !== 'false';
+}
+
+function isZeffyPaymentEnabled() {
+    return document.getElementById('paymentInfoItem')?.dataset.zeffy === 'true';
+}
+
 // Payment section functionality
 function initializePaymentSection() {
+    if (isZeffyPaymentEnabled()) {
+        return;
+    }
     const sendPaymentRadio = document.getElementById('sendPayment');
     const receivePaymentRadio = document.getElementById('receivePayment');
     const sendUsernameSection = document.getElementById('sendUsernameSection');
@@ -2266,7 +2318,7 @@ function validateRegistrationForm() {
     hideFieldErrorsAccordion();
     
     // Check basic form validity and collect all invalid fields
-    const invalidFields = form.querySelectorAll(':invalid');
+    const invalidFields = form.querySelectorAll('input:invalid, select:invalid, textarea:invalid');
     
     if (invalidFields.length > 0) {
         invalidFields.forEach(field => {
@@ -2318,12 +2370,13 @@ function validateRegistrationForm() {
     }
     
     // Check payment information
+    const paymentRequired = isPaymentRequired();
     const sendPayment = document.getElementById('sendPayment').value;
     const receivePayment = document.getElementById('receivePayment').value;
     const sendUsername = document.getElementById('sendUsername').value.trim();
     const receiveUsername = document.getElementById('receiveUsername').value.trim();
     
-    if (!sendPayment) {
+    if (paymentRequired && !sendPayment) {
         fieldErrors.push({
             fieldId: 'sendPayment',
             fieldName: 'Send Payment Type',
@@ -2332,7 +2385,7 @@ function validateRegistrationForm() {
         });
     }
     
-    if (!receivePayment) {
+    if (paymentRequired && !receivePayment) {
         fieldErrors.push({
             fieldId: 'receivePayment',
             fieldName: 'Receive Payment Type',
@@ -2341,7 +2394,7 @@ function validateRegistrationForm() {
         });
     }
     
-    if (!sendUsername) {
+    if (paymentRequired && !sendUsername) {
         fieldErrors.push({
             fieldId: 'sendUsername',
             fieldName: 'Send Username',
@@ -2350,7 +2403,7 @@ function validateRegistrationForm() {
         });
     }
     
-    if (!receiveUsername) {
+    if (paymentRequired && !receiveUsername) {
         fieldErrors.push({
             fieldId: 'receiveUsername',
             fieldName: 'Receive Username',
@@ -2478,6 +2531,14 @@ function initializeAccordionAutoAdvance() {
                 openNextAccordionSection('paymentInfoCollapse', 'paymentInfoHeading');
             }
         },
+        ...(isZeffyPaymentEnabled() ? {
+            'paymentTimingNow': function() {
+                openNextAccordionSection('securityVerificationCollapse', 'securityVerificationHeading');
+            },
+            'paymentTimingLater': function() {
+                openNextAccordionSection('securityVerificationCollapse', 'securityVerificationHeading');
+            }
+        } : {}),
         'receiveUsername': function() {
             console.log('Receive username completed, checking payment section...');
             if (isPaymentInfoCompleted()) {

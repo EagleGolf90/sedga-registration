@@ -81,7 +81,10 @@ include('../menus/return_menu.php');
     </div>
 </div>
 
-<?php include '../registration/modal-registration.php'; ?>
+<?php
+$showLegacyPayment = true;
+include '../registration/modal-registration.php';
+?>
 <?php include '../registration/modal-success.php'; ?>
 
 <script src="../js/registration-edit.js" defer></script>

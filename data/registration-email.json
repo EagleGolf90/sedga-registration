@@ -10,6 +10,8 @@
     "How to pay to SEDGA Treasurer (Payment format):<br/>",
     "Pay amount ${{cartTotal}} to the order of SEDGA Treasurer using one of the payment options below:<br/><br/>",
     "<br/><b>Zeffy (new)</b><br/>",
+    "{{zeffyLink}}",
+    "{{paymentChoice}}",
     "<b>Check</b> – make your check payable to SEDGA and mail it to DGA, PO BOX 250, Estell Manor, NJ 08319<br/><br/>",
     "Questions with your entry fee payment, email sedgatreasurer22@gmail.com.<br/><br/>",
     "You will see your payment information and how to pay your entry fee next.<br/><br/>",

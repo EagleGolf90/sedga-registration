@@ -37,6 +37,9 @@ Nearly all client logic lives in `js/registration-scripts.js` (~3,100 lines): ca
 
 reCAPTCHA verification in `insert-registration.php` is skipped when either reCAPTCHA key is empty — preserve that so local dev works without keys.
 
+### Zeffy payment handoff
+Setting `ZEFFY_FORM_URL` (an `https://…zeffy.com/…` address) in `.env` switches it on; `ZEFFY_FORM_NAME` is optional (default `SEDGA Registration`). `includes/zeffy.php` builds the link with `registrationId` and `formName` query parameters. The public payment section requires either "Pay now through Zeffy" or "Register now and pay later" (`paymentTiming`: `now` / `later`). Only pay-now shows the success modal's "Go to Zeffy" button; both choices receive the email's `{{zeffyLink}}` and `{{paymentChoice}}`. The choice is carried in the payload and email, not a new database column; both registrations remain Pending. `admin/edit.php` sets `$showLegacyPayment` to keep the legacy fields visible and optional. With the URL blank, the legacy section is shown and required.
+
 ### Database
 - `registrations` (one row per registrant, keyed by `registration_id` plus a random hex `secure_id`) and `registrations_items` (cart line items). Updates replace items via DELETE-then-INSERT (`admin/update-registration.php`).
 - `registration_status` is a lookup table (`status` code → `description`, e.g. P = Pending, R, W) joined for display/export; officers bulk-update status in `admin/officer-status.php`.
@@ -45,7 +48,7 @@ reCAPTCHA verification in `insert-registration.php` is skipped when either reCAP
 
 ### Yearly data files (updated each tournament year)
 - `data/prices-data.json` (event categories + optional services) and `data/winners-data.json` (past winners, used to auto-flag returning champions) are fetched client-side by `registration-scripts.js`; prices are also loaded server-side via `data/prices-loader.php`. Prior years are archived in `data/archived/` and `specs/archived/`.
-- `data/registration-email.json` holds the confirmation-email HTML, rendered by `build_registration_email()` in `insert-registration.php`. Its `body` array is concatenated in order. Placeholders: `{{registrationId}}`, `{{cartTotal}}`, `{{cartRows}}` (pre-formatted table rows), plus registration fields `{{firstName}}`, `{{lastName}}`, `{{email}}`, `{{phone}}`, `{{address}}`, `{{city}}`, `{{state}}`, `{{zipCode}}`, `{{country}}`, `{{emergencyName}}`, `{{emergencyEmail}}`, `{{emergencyPhone}}`. Values are HTML-escaped. Update tournament details and payment info here each year.
+- `data/registration-email.json` holds the confirmation-email HTML, rendered by `build_registration_email()` in `insert-registration.php`. Its `body` array is concatenated in order. Placeholders: `{{registrationId}}`, `{{cartTotal}}`, `{{cartRows}}` (pre-formatted table rows), `{{zeffyLink}}` (payment link, empty when Zeffy is off), plus registration fields `{{firstName}}`, `{{lastName}}`, `{{email}}`, `{{phone}}`, `{{address}}`, `{{city}}`, `{{state}}`, `{{zipCode}}`, `{{country}}`, `{{emergencyName}}`, `{{emergencyEmail}}`, `{{emergencyPhone}}`. Values are HTML-escaped. Update tournament details and payment info here each year.
 
 ## Conventions
 

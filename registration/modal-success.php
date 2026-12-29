@@ -16,6 +16,9 @@
                 <p class="text-muted mb-4">Welcome aboard! Your registration has been successfully completed.</p>
                 <div id="registrationSummary" class="mb-4"></div>
                 <div class="d-flex gap-2 justify-content-center">
+                    <a id="zeffyPayBtn" class="btn btn-success d-none" target="_blank" rel="noopener">
+                        <i class="fas fa-external-link-alt me-1"></i>Go to Zeffy
+                    </a>
                     <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
                         <i class="fas fa-home me-1"></i>Continue
                     </button>

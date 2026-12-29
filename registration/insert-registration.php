@@ -3,6 +3,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once '../includes/config.php';
 require_once '../includes/env.php';
+require_once '../includes/zeffy.php';
 
 function json_response($success, $message, $extra = [], $statusCode = 200)
 {
@@ -44,6 +45,10 @@ foreach ($requiredFields as $field) {
 
 if (!is_array($data['cart'])) {
 	json_response(false, 'Cart data must be an array.', [], 400);
+}
+
+if (zeffy_form_url() !== '' && !in_array($data['paymentTiming'] ?? '', ['now', 'later'], true)) {
+	json_response(false, 'Please choose a payment option.', [], 400);
 }
 
 // Verify reCAPTCHA (only when configured)
@@ -163,7 +168,10 @@ function build_registration_email($data, $registrationId, $secureId, $cartTotal)
 		}
 	}
 
+	$zeffyUrl = zeffy_payment_url($registrationId);
 	$values = [
+		'{{paymentChoice}}' => $zeffyUrl === '' ? '' : '<p><strong>Payment option:</strong> ' . ($data['paymentTiming'] === 'later' ? 'Register now and pay later' : 'Pay now through Zeffy') . '</p>',
+		'{{zeffyLink}}' => $zeffyUrl === '' ? '' : '<a href="' . html_escape($zeffyUrl) . '">Go to Zeffy to pay</a> (Registration ID ' . html_escape($registrationId) . ')<br/><br/>',
 		'{{registrationId}}' => html_escape($registrationId),
 		'{{cartTotal}}' => number_format((float) $cartTotal, 2),
 		'{{cartRows}}' => format_cart_rows(get_value($data, 'cart', []))
@@ -449,6 +457,7 @@ try {
 	json_response(true, 'Registration saved successfully.', [
 		'registration_id' => $registrationId,
 		'secure_id' => $secureId,
+		'zeffy_url' => zeffy_payment_url($registrationId),
 		'email' => $mailStatus
 	]);
 } catch (Exception $e) {
