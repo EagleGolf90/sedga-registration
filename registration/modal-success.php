@@ -19,6 +19,9 @@
                     <a id="zeffyPayBtn" class="btn btn-success d-none" target="_blank" rel="noopener">
                         <i class="fas fa-external-link-alt me-1"></i>Go to Zeffy
                     </a>
+                    <a id="zeffyLuncheonBtn" class="btn btn-outline-success d-none" target="_blank" rel="noopener">
+                        <i class="fas fa-utensils me-1"></i>Pay for Extra Luncheon
+                    </a>
                     <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
                         <i class="fas fa-home me-1"></i>Continue
                     </button>

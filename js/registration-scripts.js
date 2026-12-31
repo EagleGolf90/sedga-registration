@@ -1529,13 +1529,24 @@ function completeRegistration() {
             document.getElementById('registrationSummary').innerHTML = summary;
 
             const zeffyUrl = data.zeffy_url || '';
+            const zeffyLuncheonUrl = data.zeffy_luncheon_url || '';
+            const zeffyLuncheonCount = Number(data.zeffy_luncheon_count || 0);
             const payNow = formData.paymentTiming === 'now';
             const zeffyPayBtn = document.getElementById('zeffyPayBtn');
+            const zeffyLuncheonBtn = document.getElementById('zeffyLuncheonBtn');
             if (zeffyPayBtn) {
                 zeffyPayBtn.classList.toggle('d-none', !zeffyUrl || !payNow);
                 zeffyPayBtn.removeAttribute('href');
                 if (zeffyUrl && payNow) {
                     zeffyPayBtn.href = zeffyUrl;
+                }
+            }
+            if (zeffyLuncheonBtn) {
+                zeffyLuncheonBtn.classList.toggle('d-none', !zeffyLuncheonUrl || !payNow);
+                zeffyLuncheonBtn.removeAttribute('href');
+                zeffyLuncheonBtn.innerHTML = `<i class="fas fa-utensils me-1"></i>Pay for ${zeffyLuncheonCount} Extra Luncheon${zeffyLuncheonCount === 1 ? '' : 's'}`;
+                if (zeffyLuncheonUrl && payNow) {
+                    zeffyLuncheonBtn.href = zeffyLuncheonUrl;
                 }
             }
             if (zeffyUrl) {

@@ -5,6 +5,15 @@ require_once '../includes/config.php';
 require_once '../includes/env.php';
 require_once '../includes/zeffy.php';
 
+$sendOfficerEmails = filter_var(
+	$_ENV['REGISTRATION_SEND_OFFICER_EMAILS'] ?? 'true',
+	FILTER_VALIDATE_BOOLEAN,
+	FILTER_NULL_ON_FAILURE
+);
+if ($sendOfficerEmails === null) {
+	json_response(false, 'Invalid REGISTRATION_SEND_OFFICER_EMAILS setting.', [], 500);
+}
+
 function json_response($success, $message, $extra = [], $statusCode = 200)
 {
 	http_response_code($statusCode);
@@ -168,10 +177,17 @@ function build_registration_email($data, $registrationId, $secureId, $cartTotal)
 		}
 	}
 
-	$zeffyUrl = zeffy_payment_url($registrationId);
+	$zeffyUrls = zeffy_payment_urls($registrationId, get_value($data, 'cart', []));
+	$zeffyLink = '';
+	if ($zeffyUrls['main'] !== '') {
+		$zeffyLink .= '<a href="' . html_escape($zeffyUrls['main']) . '">Go to Zeffy for the tournament package</a> (Registration ID ' . html_escape($registrationId) . ')<br/><br/>';
+	}
+	if ($zeffyUrls['luncheon'] !== '') {
+		$zeffyLink .= '<a href="' . html_escape($zeffyUrls['luncheon']) . '">Go to Zeffy for ' . (int) $zeffyUrls['luncheonCount'] . ' additional luncheon' . ($zeffyUrls['luncheonCount'] === 1 ? '' : 's') . '</a><br/><br/>';
+	}
 	$values = [
-		'{{paymentChoice}}' => $zeffyUrl === '' ? '' : '<p><strong>Payment option:</strong> ' . ($data['paymentTiming'] === 'later' ? 'Register now and pay later' : 'Pay now through Zeffy') . '</p>',
-		'{{zeffyLink}}' => $zeffyUrl === '' ? '' : '<a href="' . html_escape($zeffyUrl) . '">Go to Zeffy to pay</a> (Registration ID ' . html_escape($registrationId) . ')<br/><br/>',
+		'{{paymentChoice}}' => $zeffyLink === '' ? '' : '<p><strong>Payment option:</strong> ' . ($data['paymentTiming'] === 'later' ? 'Register now and pay later' : 'Pay now through Zeffy') . '</p>',
+		'{{zeffyLink}}' => $zeffyLink,
 		'{{registrationId}}' => html_escape($registrationId),
 		'{{cartTotal}}' => number_format((float) $cartTotal, 2),
 		'{{cartRows}}' => format_cart_rows(get_value($data, 'cart', []))
@@ -356,7 +372,7 @@ try {
 	$officersEmail = trim((string) ($_ENV['REGISTRATION_OFFICERS_EMAIL'] ?? ''));
 
 	$officerEmails = [];
-	if ($officersEmail !== '') {
+	if ($sendOfficerEmails && $officersEmail !== '') {
 		$parts = preg_split('/[\s,;]+/', $officersEmail);
 		if (is_array($parts)) {
 			foreach ($parts as $part) {
@@ -454,10 +470,13 @@ try {
 		}
 	}
 
+	$zeffyUrls = zeffy_payment_urls($registrationId, get_value($data, 'cart', []));
 	json_response(true, 'Registration saved successfully.', [
 		'registration_id' => $registrationId,
 		'secure_id' => $secureId,
-		'zeffy_url' => zeffy_payment_url($registrationId),
+		'zeffy_url' => $zeffyUrls['main'],
+		'zeffy_luncheon_url' => $zeffyUrls['luncheon'],
+		'zeffy_luncheon_count' => $zeffyUrls['luncheonCount'],
 		'email' => $mailStatus
 	]);
 } catch (Exception $e) {
